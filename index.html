@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<title>Karta sportskih događanja 2027.</title>
+<meta name="description" content="Interaktivna karta i kalendar trail i cestovnih utrka, biciklijada, plivanja i triatlona u 2027. u Zagorju, Zagrebu, Varaždinu, Međimurju, Sloveniji i Austriji.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* Boje: bregi (zelena), licitarsko crvena kao naglasak, bijeli papir karte */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101a13);--ink:light-dark(#16211a,#edf3ec);--mut:light-dark(#55645a,#a3b3a6);--rule:light-dark(#d9e0d8,#2b3a2f);--strip:light-dark(#1d4a2d,#173d25);--acc:light-dark(#c8202f,#ff6b70);--soft:light-dark(#eef4ec,#1a281e);
+--land:light-dark(#f4f5ef,#1a241d);--hr:light-dark(#e9eee1,#202d23);--zag:light-dark(#c9dfae,#33502f);--sea:light-dark(#bcdcea,#12303c);--urb:light-dark(#dcdad0,#2f3a31);--road:light-dark(#c9b99a,#5b5a45);--bord:light-dark(#7f8c80,#7d8f80);
+--trail:light-dark(#2c7a35,#6cc873);--cesta:light-dark(#c8202f,#ff6b70);--trk:light-dark(#d9730d,#ffa24a);--bic:light-dark(#1f5fbf,#74a9ff);--pliv:light-dark(#0b8ea3,#3fd0e3);--tri:light-dark(#7b3fa0,#c792ea);--liga:light-dark(#6b5a3a,#cbb68a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Overpass,"Segoe UI",sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template:auto minmax(0,1fr)/minmax(330px,400px) minmax(0,1fr);height:100%}
+header{grid-column:1/-1;background:var(--strip);color:#fff;padding:12px 18px 10px;display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+h1{margin:0;font-size:26px;line-height:1.1;font-weight:800}
+#br{margin:0;font-size:15px}
+#mapa{position:relative;grid-column:2;grid-row:2}
+#karta{position:absolute;inset:0;background:var(--land);font:inherit;z-index:0}
+#pog{position:absolute;z-index:500;right:12px;top:12px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;pointer-events:none}
+#pog button{pointer-events:auto;background:var(--bg);border:1px solid var(--bord);border-radius:6px;min-height:44px;padding:4px 13px;font-weight:700;font-size:15px;cursor:pointer}
+#cek{position:absolute;inset:0;display:grid;place-items:center;z-index:400;color:var(--mut)}
+aside{grid-column:1;grid-row:2;overflow-y:auto;border-right:1px solid var(--rule);background:var(--bg)}
+@media(max-width:760px){html,body{height:auto}#app{display:block;height:auto}header{padding:12px 16px 9px}h1{font-size:20px}#mapa{height:58vh;height:58svh;min-height:330px}aside{border:0;overflow:visible}}
+.leaflet-container a{color:var(--acc)}
+.leaflet-bar a,.leaflet-bar a:hover{background:var(--bg);color:var(--ink);border-color:var(--rule);width:40px;height:40px;line-height:40px}
+.leaflet-touch .leaflet-bar a{width:44px;height:44px;line-height:44px}
+.leaflet-control-attribution.leaflet-control-attribution{background:color-mix(in srgb,var(--bg) 80%,transparent);color:var(--mut);font-size:13px}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg);color:var(--ink);border-radius:8px}
+.leaflet-popup-content{margin:14px 16px;font:15px/1.4 Overpass,"Segoe UI",sans-serif}
+.leaflet-container a.leaflet-popup-close-button{width:40px;height:40px;line-height:40px;font-size:22px;color:var(--mut)}
+path.more{fill:var(--sea)}path.hr{fill:var(--hr);stroke:var(--bord);stroke-width:1.5}path.kzz{fill:var(--zag)}path.zag{fill:var(--zag)}path.grad{fill:var(--urb)}path.jez{fill:var(--sea)}
+path.rij{stroke:var(--sea);stroke-width:1.7}path.ces{stroke:var(--road);stroke-width:1.1}path.l_mun{stroke:var(--bord);stroke-width:.6;stroke-dasharray:2 3;opacity:0}path.l_kot,path.l_at{stroke:var(--bord);stroke-width:.9;opacity:.65}path.l_drz{stroke:var(--bord);stroke-width:1.5}
+.z9 path.l_mun{opacity:.7}.z9 path.ces{stroke-width:2}
+.mk svg{display:block;overflow:visible}.mk{cursor:pointer}
+.mk text{font:800 14px Overpass,sans-serif;fill:var(--ink);text-anchor:middle}
+.mk .p{fill:var(--bg)}
+.nat{white-space:nowrap;pointer-events:none!important;font-size:13px;line-height:16px;color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 3px var(--bg),0 0 2px var(--bg)}
+.nat.v{font-weight:800;font-size:15px}.nat.g{color:var(--mut);font-weight:600}
+</style>
+<div id="app">
+<header><h1>Karta sportskih događanja 2027.</h1><p id="br" aria-live="polite"></p></header>
+<div id="mapa"><div id="karta"></div><p id="cek">Učitavam kartu…</p>
+<div id="pog"><button data-v="z">Zagorje</button><button data-v="o">Okolica</button><button data-v="s">Sve</button></div></div>
+<style>
+.fil{padding:14px 16px 12px;display:grid;gap:12px;border-bottom:1px solid var(--rule)}
+.fil input[type=search],.fil select{width:100%;min-height:44px;font-size:16px;background:var(--bg);border:1px solid var(--bord);border-radius:6px;padding:4px 11px}
+.sp{display:flex;flex-wrap:wrap;gap:6px}
+.sp button{min-height:44px;border:2px solid var(--c);border-radius:22px;background:none;padding:2px 13px;font-size:15px;font-weight:700;cursor:pointer;color:var(--mut);display:flex;align-items:center;gap:7px}
+.sp button::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid var(--c)}
+.sp button[aria-pressed=true]{color:var(--ink);background:color-mix(in srgb,var(--c) 14%,transparent)}.sp button[aria-pressed=true]::before{background:var(--c)}
+.sp button[aria-pressed=false]{border-style:dashed}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g2 label{font-size:14px;color:var(--mut)}
+.pot{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+input[type=checkbox]{appearance:none;flex:none;margin:0;width:42px;height:24px;border-radius:12px;background:var(--bord);position:relative;cursor:pointer}
+input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .12s}
+input[type=checkbox]:checked{background:var(--c,var(--trail))}input[type=checkbox]:checked::after{left:21px}
+.akc{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 16px;background:var(--soft);position:sticky;top:0;z-index:2;font-size:15px}
+.akc b{flex:1 1 100%}
+.akc button{min-height:44px;border:1px solid var(--bord);border-radius:6px;background:var(--bg);padding:4px 13px;font-weight:700;cursor:pointer}
+h2{font-size:17px;margin:0;padding:16px 16px 5px;font-weight:800}
+#pop ul{list-style:none;margin:0;padding:0}
+#pop li{display:grid;grid-template-columns:44px 42px 1fr;gap:10px;align-items:start;padding:9px 16px;border-bottom:1px solid var(--rule)}
+#pop time{font-weight:800;line-height:1.15}#pop time small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+#pop li>button{border:0;background:none;text-align:left;padding:0;cursor:pointer;font-weight:700;line-height:1.25;min-height:40px}
+#pop li>button:hover span:first-child{text-decoration:underline}
+#pop li>button span{display:block}#pop .m{font-weight:400;font-size:14px;color:var(--mut)}
+#pop li.off>button,#pop li.off time{opacity:.5}
+.prz{padding:22px 16px;color:var(--mut)}
+footer{padding:16px;font-size:14px;color:var(--mut)}footer p{margin:0 0 9px}
+.pe{padding:9px 0;border-top:1px solid var(--rule)}.pe:first-of-type{border:0}.pe h3{margin:0;font-size:16px;line-height:1.2;padding-right:14px}.pe p{margin:3px 0 0}
+.ps{max-height:min(300px,40vh);overflow-y:auto}
+.st{display:inline-block;border-radius:4px;padding:0 6px;font-size:13px;font-weight:700;border:1px solid currentColor}
+.pe button{margin-top:6px;min-height:44px;border:1px solid var(--bord);background:var(--soft);border-radius:6px;padding:3px 12px;font-weight:700;cursor:pointer}.pe a{display:inline-block;padding:10px 0 10px 12px;font-weight:700}
+</style>
+<aside>
+<div class="fil">
+<input id="q" type="search" placeholder="Traži utrku ili mjesto" aria-label="Traži utrku ili mjesto">
+<div class="sp" id="sp" role="group" aria-label="Sport"></div>
+<div class="g2"><label>Regija<select id="reg"></select></label><label>Mjesec<select id="mj"></select></label></div>
+<label class="pot"><input id="obj" type="checkbox">Samo objavljeni termini</label>
+<label class="pot"><input id="vid" type="checkbox" checked>Popis prati vidljivi dio karte</label>
+</div>
+<div class="akc"><b id="bl"></b><button id="on">Uključi sve s popisa</button><button id="off">Isključi sve s popisa</button></div>
+<div id="pop"></div>
+<footer>
+<p id="bez"></p>
+<p>Točka označava mjesto održavanja, a ne točan start. „Procjena“ znači da termin za 2027. nije objavljen, pa je najčešće uzet isti vikend kao 2026.</p>
+<p><a href="kalendar-2027.xlsx" download style="color:var(--acc);font-weight:700">Preuzmi cijeli kalendar (Excel)</a></p>
+<p>Podaci su iz kalendara, stanje 28.12.2026. Podloga: Natural Earth i geoBoundaries, koordinate: GeoNames.</p>
+</footer>
+</aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const SP={trail:'Trail',cesta:'Cesta',trk:'Ostalo trčanje',bic:'Biciklizam',pliv:'Plivanje',tri:'Triatlon',liga:'Tjedne lige'};
+const RG=['Zagorje','Zagreb','Varaždin','Međimurje','Križevci','Slovenija','Austrija','Jadran'];
+const MJ=['siječanj','veljača','ožujak','travanj','svibanj','lipanj','srpanj','kolovoz','rujan','listopad','studeni','prosinac'],DA=['ned','pon','uto','sri','čet','pet','sub'];
+const VW={z:[[45.90,15.60],[46.29,16.27]],o:[[45.62,15.15],[46.62,16.95]],s:[[45.0,12.0],[48.8,17.2]]};
+const GR=[['Zagreb',45.814,15.978,6],['Ljubljana',46.051,14.505,6],['Beč',48.208,16.372,6],['Graz',47.067,15.442,6],['Salzburg',47.8,13.044,7],['Linz',48.306,14.286,7],['Rijeka',45.327,14.441,7],['Trst',45.65,13.776,7],['Maribor',46.556,15.646,7],['Klagenfurt',46.625,14.305,7],['Varaždin',46.304,16.338,7.5],['Karlovac',45.487,15.547,8],['Sisak',45.466,16.378,8],['Koprivnica',46.163,16.833,8],['Bjelovar',45.899,16.842,8],['Celje',46.231,15.26,8],['Čakovec',46.384,16.434,8],['Ptuj',46.42,15.87,9],['Krapina',46.161,15.874,8.5],['Zabok',46.026,15.904,9],['Pula',44.867,13.85,8],['Krško',45.959,15.492,9],['Rogaška Slatina',46.237,15.64,9.5],['Klanjec',46.05,15.744,10],['Đurmanec',46.197,15.838,10.5],['Novi Marof',46.166,16.333,9.5],['Lobor',46.147,16.076,10.5],['Zlatar Bistrica',46.053,16.083,10.5],['Veliko Trgovišće',46.0,15.857,10.5],['Kumrovec',46.075,15.678,10.5],['Budinščina',46.129,16.216,10.5],['Sv. Križ Začretje',46.082,15.905,10.5]];
+const KEY='karta27';
+let S={off:[],sp:Object.keys(SP),reg:'',mj:'',obj:false,vid:true,q:''},EV=[],map,sloj,nat,ready=false;
+const put=o=>{if(o&&typeof o=='object')for(const k in S)if(typeof o[k]==typeof S[k])S[k]=o[k]};
+try{put(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+let off;const save=()=>{S.off=[...off];try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+window.claude?.hot?.snapshot(()=>({...S,off:[...(off||S.off)]}));
+const D=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const kd=s=>{const d=D(s);return d.getDate()+'.'+(d.getMonth()+1)+'.'};
+const dug=e=>e.s=='liga'?kd(e.d)+' – '+kd(e.e)+'2027.':e.e?kd(e.d)+' – '+kd(e.e)+'2027.':DA[D(e.d).getDay()]+' '+kd(e.d)+'2027.';
+const norm=s=>s.toLowerCase().replace(/đ/g,'d').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const pro=e=>S.sp.includes(e.s)&&(!S.reg||e.r==S.reg)&&(!S.mj||(+S.mj>=+e.d.slice(5,7)&&+S.mj<=+(e.e||e.d).slice(5,7)))&&(!S.obj||e.st=='Objavljeno')&&(!S.q||norm(e.n+' '+e.m).includes(norm(S.q.trim())));
+const stat=e=>`<span class="st" style="color:var(--${e.st=='Objavljeno'?'trail':e.st=='Provjeriti'?'trk':'mut'})">${esc(e.st)}</span>`;
+let lista=[];
+
+function crtajPopis(){
+  const b=map.getBounds();
+  lista=EV.filter(e=>e.c&&pro(e)&&(!S.vid||S.q||b.contains(e.c)));
+  let h='',m='';
+  for(const e of lista){const k=+e.d.slice(5,7);if(k!=m){if(m)h+='</ul>';m=k;h+=`<h2>${MJ[k-1][0].toUpperCase()+MJ[k-1].slice(1)}</h2><ul>`}
+    const o=off.has(e.id);h+=`<li class="${o?'off':''}" data-id="${esc(e.id)}"><time>${kd(e.d)}<small>${e.s=='liga'?'do '+kd(e.e):DA[D(e.d).getDay()]}</small></time><input type="checkbox" id="c-${esc(e.id)}" style="--c:var(--${e.s})" ${o?'':'checked'} aria-label="Prikaži na karti: ${esc(e.n)}"><button><span>${esc(e.n)}</span><span class="m">${esc(e.m)}${e.l?' · '+esc(e.l):''}${e.st=='Objavljeno'?'':' · '+esc(e.st.toLowerCase())}</span></button></li>`}
+  $('pop').innerHTML=lista.length?h+'</ul>':'<p class="prz">Nema događanja za ovaj izbor. Pomakni kartu ili uključi više sportova.</p>';brojke();
+}
+function brojke(){
+  const n=EV.filter(e=>e.c&&pro(e)&&!off.has(e.id)).length,i=lista.filter(e=>off.has(e.id)).length;
+  $('br').textContent=`Na karti: ${n} od ${EV.filter(e=>e.c).length}`+(off.size?` · pojedinačno isključeno: ${off.size}`:'');
+  $('bl').textContent=`Na popisu: ${lista.length}`+(i?`, isključeno ${i}`:'');
+}
+function ikona(L_,g){
+  const c={};g.ev.forEach(e=>c[e.s]=(c[e.s]||0)+1);const n=g.ev.length,r=n==1?9:Math.min(12+Math.sqrt(n)*1.7,25),R=r+1,ks=Object.keys(c);let a=-Math.PI/2,s='';
+  if(ks.length==1)s=`<circle r="${r}" style="fill:var(--${ks[0]})"/>`;
+  else for(const k of ks){const b=a+c[k]/n*2*Math.PI,f=t=>(r*Math.cos(t)).toFixed(2)+' '+(r*Math.sin(t)).toFixed(2);s+=`<path d="M0 0L${f(a)}A${r} ${r} 0 ${b-a>Math.PI?1:0} 1 ${f(b)}Z" style="fill:var(--${k})"/>`;a=b}
+  const q=Math.max(2*R,30);
+  return L_.divIcon({className:'mk',iconSize:[q,q],html:`<svg width="${q}" height="${q}" viewBox="${-q/2} ${-q/2} ${q} ${q}"><circle class="p" r="${r+2}"/>${s}${n>1?`<circle class="p" r="${r-4}"/><text y="5">${n}</text>`:''}</svg>`});
+}
+let grupe=[];
+function skupine(){
+  const z=map.getZoom(),mj=new Map();
+  EV.forEach(e=>{if(e.c&&pro(e)&&!off.has(e.id)){const k=e.c.join();mj.has(k)||mj.set(k,{c:e.c,ev:[],mj:new Set});const g=mj.get(k);g.ev.push(e);g.mj.add(e.m)}});
+  const a=[...mj.values()].sort((x,y)=>y.ev.length-x.ev.length),o=[];
+  for(const g of a){const p=map.project(g.c,z);const h=o.find(t=>t.p.distanceTo(p)<(z>=11?16:30));if(h&&z<12.5){h.ev.push(...g.ev);g.mj.forEach(m=>h.mj.add(m));h.pts.push(g.c)}else o.push({p,c:g.c,ev:[...g.ev],mj:new Set(g.mj),pts:[g.c]})}
+  o.forEach(g=>g.ev.sort((x,y)=>x.d<y.d?-1:1));return o;
+}
+const kart=g=>`<div class="ps">${g.ev.map(e=>`<div class="pe"><h3>${esc(e.n)}</h3><p><b>${dug(e)}</b> ${stat(e)}</p><p>${esc(e.m)} · ${esc(e.sp)}${e.l?'<br>'+esc(e.l):''}</p>${e.nap?`<p>${esc(e.nap)}</p>`:''}${e.a?'<p>Položaj na karti je približan.</p>':''}<button data-off="${esc(e.id)}">Isključi s karte</button>${/^https:\/\//.test(e.u||'')?`<a href="${esc(e.u)}" target="_blank" rel="noopener">Izvor</a>`:''}</div>`).join('')}</div>`;
+function otvori(g){L.popup({maxWidth:290,minWidth:230,autoPanPaddingTopLeft:[10,62],offset:[0,-8]}).setLatLng(g.c).setContent(kart(g)).openOn(map)}
+function crtajKartu(){
+  sloj.clearLayers();nat.clearLayers();const z=map.getZoom();$('karta').classList.toggle('z9',z>=9);
+  grupe=skupine();const vb=map.getBounds().pad(.3),box=[];
+  const P=c=>map.latLngToContainerPoint(c),sud=b=>box.some(a=>b[0]<a[2]&&b[2]>a[0]&&b[1]<a[3]&&b[3]>a[1]);
+  for(const g of grupe){if(!vb.contains(g.c))continue;
+    const mk=L.marker(g.c,{icon:ikona(L,g),title:g.ev.length==1?g.ev[0].n:[...g.mj].slice(0,4).join(', ')+' ('+g.ev.length+')',riseOnHover:true}).addTo(sloj);
+    mk.on('click',()=>g.pts.length>1&&z<12?map.flyToBounds(L.latLngBounds(g.pts).pad(.35),{maxZoom:12.5,duration:.5}):otvori(g));
+    const p=P(g.c),r=g.ev.length==1?11:Math.min(14+Math.sqrt(g.ev.length)*1.7,27);g.r=r;box.push([p.x-r,p.y-r,p.x+r,p.y+r])}
+  const lab=(t,c,cl,dy)=>{const p=P(c),w=t.length*(cl=='v'?8.4:7.1)+4,h=16;
+    for(const[x,y]of dy){const X=p.x+(x<0?x-w:x>0?x:-w/2),Y=p.y+y-h/2,b=[X,Y,X+w,Y+h];if(!sud(b)){box.push(b);L.marker(c,{interactive:false,keyboard:false,icon:L.divIcon({className:'nat '+cl,iconSize:[w,h],iconAnchor:[p.x-X,p.y-Y],html:esc(t)})}).addTo(nat);return}}};
+  const oko=r=>[[0,r+9],[r+4,0],[-r-4,0],[0,-r-9]];
+  const im=new Set,bl=c=>{const p=P(c);const g=grupe.find(g=>P(g.c).distanceTo(p)<g.r+4);return g?g.r:4};
+  for(const[t,la,lo,mz]of GR)if(z>=mz&&mz<8.6&&vb.contains([la,lo])){im.add(t);lab(t,[la,lo],mz<8?'v':'',oko(bl([la,lo])))}
+  if(z>=8.8)for(const g of grupe)if(vb.contains(g.c)){const t=[...g.mj].map(m=>m.replace(/ \(.*/,''));if(!im.has(t[0])){im.add(t[0]);lab(t[0]+(g.pts.length>1?' i dr.':''),g.c,'',oko(g.r))}}
+  for(const[t,la,lo,mz]of GR)if(mz>=8.6&&z>=mz&&!im.has(t)&&vb.contains([la,lo]))lab(t,[la,lo],'g',[[0,0]]);
+}
+const sve=()=>{crtajKartu();crtajPopis()};
+const prebaci=(id,on)=>{on?off.delete(id):off.add(id);save();crtajKartu();brojke();const li=document.querySelector(`#pop li[data-id="${id}"]`);if(li){li.classList.toggle('off',!on);li.querySelector('input').checked=on}};
+
+function start(h){
+  put(h);off=new Set(S.off);
+  $('sp').innerHTML=Object.entries(SP).map(([k,t])=>`<button data-s="${k}" style="--c:var(--${k})" aria-pressed="${S.sp.includes(k)}">${t}</button>`).join('');
+  $('reg').innerHTML='<option value="">Sve regije</option>'+RG.map(r=>`<option>${r}</option>`).join('');$('mj').innerHTML='<option value="">Svi mjeseci</option>'+MJ.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
+  $('reg').value=S.reg;$('mj').value=S.mj;$('obj').checked=S.obj;$('vid').checked=S.vid;$('q').value=S.q;
+  map=L.map('karta',{zoomSnap:.25,zoomDelta:.75,wheelPxPerZoomLevel:90,minZoom:5.5,maxZoom:13,maxBounds:[[43.6,8.6],[49.9,19.4]],zoomControl:false,attributionControl:true});
+  map.attributionControl.setPrefix(false).addAttribution('Natural Earth, geoBoundaries');L.control.zoom({position:'topleft',zoomInTitle:'Približi',zoomOutTitle:'Udalji'}).addTo(map);
+  nat=L.layerGroup().addTo(map);sloj=L.layerGroup().addTo(map);
+  map.fitBounds(VW[S.reg&&S.reg!='Zagorje'?'s':'z']);
+  Promise.all(['base.json','events.json'].map(f=>fetch(f).then(r=>{if(!r.ok)throw r.status;return r.json()}))).then(([b,ev])=>{
+    EV=ev;const plo=['more','hr','kzz','zag','grad','jez'];
+    b.forEach(x=>L.geoJSON(x.g,{interactive:false,style:{className:x.k,stroke:x.k=='hr'||!plo.includes(x.k),fill:plo.includes(x.k),fillOpacity:1,opacity:1}}).addTo(map));
+    $('cek').remove();const bz=EV.filter(e=>!e.c);
+    $('bez').textContent='Bez točke na karti, jer mjesto nije poznato: '+bz.map(e=>`${e.n} (${dug(e)})`).join('; ')+'.';
+    map.on('moveend',()=>{crtajKartu();if(S.vid)crtajPopis()});sve();
+  }).catch(()=>{$('cek').textContent='Karta se nije učitala. Osvježi stranicu.'});
+  new ResizeObserver(()=>map.invalidateSize()).observe($('karta'));
+  const fil=()=>{map.closePopup();save();sve()};
+  $('sp').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.s;S.sp=S.sp.includes(k)?S.sp.filter(x=>x!=k):[...S.sp,k];b.setAttribute('aria-pressed',S.sp.includes(k));fil()};
+  $('reg').onchange=e=>{S.reg=e.target.value;fil();const c=EV.filter(x=>x.c&&pro(x)).map(x=>x.c);if(S.reg&&c.length)map.fitBounds(S.reg=='Zagorje'?VW.z:L.latLngBounds(c).pad(.12),{maxZoom:11})};
+  $('mj').onchange=e=>{S.mj=e.target.value;fil()};$('obj').onchange=e=>{S.obj=e.target.checked;fil()};$('vid').onchange=e=>{S.vid=e.target.checked;save();crtajPopis()};$('q').oninput=e=>{S.q=e.target.value;fil()};
+  $('on').onclick=()=>{lista.forEach(e=>off.delete(e.id));fil()};$('off').onclick=()=>{lista.forEach(e=>off.add(e.id));fil()};
+  $('pop').onchange=e=>{const li=e.target.closest('li');if(li){map.closePopup();prebaci(li.dataset.id,e.target.checked)}};
+  $('pop').onclick=e=>{const b=e.target.closest('li>button');if(!b)return;const x=EV.find(v=>v.id==b.parentNode.dataset.id);if(off.has(x.id))prebaci(x.id,true);
+    if(innerWidth<=760)$('mapa').scrollIntoView();map.setView(x.c,Math.max(map.getZoom(),11),{animate:false});otvori({c:x.c,ev:[x]})};
+  $('karta').addEventListener('click',e=>{const b=e.target.closest('[data-off]');if(b){prebaci(b.dataset.off,false);const p=b.closest('.pe');p.parentNode.children.length>1?p.remove():map.closePopup()}});
+  document.querySelector('#pog').onclick=e=>{const v=e.target.dataset.v;if(v)map.fitBounds(VW[v])};
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
